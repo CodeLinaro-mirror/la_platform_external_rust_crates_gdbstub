@@ -1,6 +1,5 @@
 //! Provide a memory map for the target.
-use crate::target::Target;
-use crate::target::TargetResult;
+use crate::target::{Target, TargetResult};
 
 /// Target Extension - Read the target's memory map.
 pub trait MemoryMap: Target {

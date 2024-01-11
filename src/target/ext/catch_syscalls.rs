@@ -1,8 +1,7 @@
 //! Enable or disable catching syscalls from the inferior process.
 
 use crate::arch::Arch;
-use crate::target::Target;
-use crate::target::TargetResult;
+use crate::target::{Target, TargetResult};
 
 /// Target Extension - Enable and disable catching syscalls from the inferior
 /// process.

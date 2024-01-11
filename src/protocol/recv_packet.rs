@@ -1,8 +1,9 @@
-use crate::util::managed_vec::CapacityError;
-use crate::util::managed_vec::ManagedVec;
 #[cfg(feature = "trace-pkt")]
 use alloc::string::String;
+
 use managed::ManagedSlice;
+
+use crate::util::managed_vec::{CapacityError, ManagedVec};
 
 enum State {
     Ready,

@@ -1,17 +1,12 @@
-use crate::emu::CpuId;
-use crate::emu::Emu;
-use crate::emu::ExecMode;
-use armv4t_emu::reg;
-use armv4t_emu::Memory;
-use gdbstub::common::Signal;
-use gdbstub::common::Tid;
+use armv4t_emu::{reg, Memory};
+
+use gdbstub::common::{Signal, Tid};
 use gdbstub::target;
-use gdbstub::target::ext::base::multithread::MultiThreadBase;
-use gdbstub::target::ext::base::multithread::MultiThreadResume;
+use gdbstub::target::ext::base::multithread::{MultiThreadBase, MultiThreadResume};
 use gdbstub::target::ext::breakpoints::WatchKind;
-use gdbstub::target::Target;
-use gdbstub::target::TargetError;
-use gdbstub::target::TargetResult;
+use gdbstub::target::{Target, TargetError, TargetResult};
+
+use crate::emu::{CpuId, Emu, ExecMode};
 
 pub fn cpuid_to_tid(id: CpuId) -> Tid {
     match id {
@@ -97,11 +92,11 @@ impl MultiThreadBase for Emu {
         start_addr: u32,
         data: &mut [u8],
         _tid: Tid, // same address space for each core
-    ) -> TargetResult<usize, Self> {
+    ) -> TargetResult<(), Self> {
         for (addr, val) in (start_addr..).zip(data.iter_mut()) {
             *val = self.mem.r8(addr)
         }
-        Ok(data.len())
+        Ok(())
     }
 
     fn write_addrs(
