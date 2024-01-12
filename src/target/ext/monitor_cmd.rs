@@ -1,11 +1,10 @@
 //! Create custom target-specific debugging commands accessible via GDB's
 //! `monitor` command!
 
-pub use crate::output;
-pub use crate::outputln;
-pub use crate::protocol::ConsoleOutput;
-
 use crate::target::Target;
+
+pub use crate::protocol::ConsoleOutput;
+pub use crate::{output, outputln};
 
 /// Target Extension - Handle custom GDB `monitor` commands.
 pub trait MonitorCmd: Target {

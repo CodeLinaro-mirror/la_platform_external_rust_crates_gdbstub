@@ -1,6 +1,7 @@
 use super::prelude::*;
-use crate::arch::Arch;
 use crate::protocol::commands::ext::TargetXml;
+
+use crate::arch::Arch;
 
 impl<T: Target, C: Connection> GdbStubImpl<T, C> {
     pub(crate) fn handle_target_xml(

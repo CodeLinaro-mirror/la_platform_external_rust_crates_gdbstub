@@ -1,8 +1,7 @@
 //! Support for single-register read/write access.
 
 use crate::arch::Arch;
-use crate::target::Target;
-use crate::target::TargetResult;
+use crate::target::{Target, TargetResult};
 
 /// Target Extension - Support for single-register access.
 ///

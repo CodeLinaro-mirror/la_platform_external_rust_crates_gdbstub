@@ -151,7 +151,7 @@
 //!         &mut self,
 //!         start_addr: u32,
 //!         data: &mut [u8],
-//!     ) -> TargetResult<usize, Self> { todo!() }
+//!     ) -> TargetResult<(), Self> { todo!() }
 //!
 //!     fn write_addrs(
 //!         &mut self,
@@ -251,7 +251,7 @@
 //! type is being used. e.g: on a 32-bit target, instead of cluttering up a
 //! method implementation with a parameter passed as `(addr: <Self::Arch as
 //! Arch>::Usize)`, just write `(addr: u32)` directly.
-use crate::arch::Arch;
+use crate::arch::{Arch, SingleStepGdbBehavior};
 
 pub mod ext;
 
@@ -321,8 +321,7 @@ pub enum TargetError<E> {
     /// A target-specific fatal error.
     ///
     /// **WARNING:** Returning this error will immediately terminate the GDB
-    /// debugging session, and return a
-    /// [`GdbStubError`](crate::stub::GdbStubError)!
+    /// debugging session, and return a top-level `GdbStubError::TargetError`!
     Fatal(E),
 }
 
@@ -410,7 +409,7 @@ pub trait Target {
     /// #       &mut self,
     /// #       start_addr: u32,
     /// #       data: &mut [u8],
-    /// #   ) -> TargetResult<usize, Self> { todo!() }
+    /// #   ) -> TargetResult<(), Self> { todo!() }
     /// #
     /// #   fn write_addrs(
     /// #       &mut self,
@@ -430,6 +429,10 @@ pub trait Target {
     /// Targets that wish to use the GDB client's implicit software breakpoint
     /// handler must explicitly **opt-in** to this somewhat surprising GDB
     /// feature by overriding this method to return `true`.
+    ///
+    /// If you are reading these docs after having encountered a
+    /// [`GdbStubError::ImplicitSwBreakpoints`] error, it's quite likely that
+    /// you'll want to implement explicit support for software breakpoints.
     ///
     /// # Context
     ///
@@ -480,41 +483,51 @@ pub trait Target {
     /// e.g: On targets without native support for hardware single-stepping,
     /// calling `stepi` in GDB will result in the GDB client setting a temporary
     /// breakpoint on the next instruction + resuming via `continue` instead.
+    ///
+    /// [`GdbStubError::ImplicitSwBreakpoints`]:
+    /// crate::stub::GdbStubError::ImplicitSwBreakpoints
     #[inline(always)]
     fn guard_rail_implicit_sw_breakpoints(&self) -> bool {
         false
     }
 
-    /// Enable/disable support for activating "no ack mode".
+    /// Override the arch-level value for [`Arch::single_step_gdb_behavior`].
     ///
-    /// By default, this method returns `true`.
+    /// If you are reading these docs after having encountered a
+    /// [`GdbStubError::SingleStepGdbBehavior`] error, you may need to either:
     ///
-    /// _Author's note:_ Unless you're using `gdbstub` with a truly unreliable
-    /// transport line (e.g: a noisy serial connection), it's best to support
-    /// "no ack mode", as it can substantially improve debugging latency.
+    /// - implement support for single-step
+    /// - disable existing support for single step
+    /// - be a Good Citizen and perform a quick test to see what kind of
+    ///   behavior your Arch exhibits.
     ///
-    /// **Warning:** `gdbstub` doesn't currently implement all necessary
-    /// features for running correctly over a unreliable transport! See issue
-    /// [\#137](https://github.com/daniel5151/gdbstub/issues/137) for details.
+    /// # WARNING
     ///
-    /// # What is "No Ack Mode"?
+    /// Unless you _really_ know what you're doing (e.g: working on a dynamic
+    /// target implementation, attempting to fix the underlying bug, etc...),
+    /// you should **not** override this method, and instead follow the advice
+    /// the error gives you.
     ///
-    /// From the [GDB RSP docs](https://sourceware.org/gdb/onlinedocs/gdb/Packet-Acknowledgment.html#Packet-Acknowledgment):
+    /// Incorrectly setting this method may lead to "unexpected packet" runtime
+    /// errors!
     ///
-    /// > By default, when either the host or the target machine receives a
-    /// > packet, the first response expected is an acknowledgment: either '+'
-    /// > (to indicate the package was received correctly) or '-' (to request
-    /// > retransmission). This mechanism allows the GDB remote protocol to
-    /// > operate over unreliable transport mechanisms, such as a serial line.
-    /// >
-    /// > In cases where the transport mechanism is itself reliable (such as a
-    /// > pipe or TCP connection), the '+'/'-' acknowledgments are redundant. It
-    /// > may be desirable to disable them in that case to reduce communication
-    /// > overhead, or for other reasons. This can be accomplished by means of
-    /// > the 'QStartNoAckMode' packet
+    /// # Details
+    ///
+    /// This method provides an "escape hatch" for disabling a workaround for a
+    /// bug in the mainline GDB client implementation.
+    ///
+    /// To squelch all errors, this method can be set to return
+    /// [`SingleStepGdbBehavior::Optional`] (though as mentioned above - you
+    /// should only do so if you're sure that's the right behavior).
+    ///
+    /// For more information, see the documentation for
+    /// [`Arch::single_step_gdb_behavior`].
+    ///
+    /// [`GdbStubError::SingleStepGdbBehavior`]:
+    /// crate::stub::GdbStubError::SingleStepGdbBehavior
     #[inline(always)]
-    fn use_no_ack_mode(&self) -> bool {
-        true
+    fn guard_rail_single_step_gdb_behavior(&self) -> SingleStepGdbBehavior {
+        <Self::Arch as Arch>::single_step_gdb_behavior()
     }
 
     /// Enable/disable using the more efficient `X` packet to write to target
@@ -712,8 +725,8 @@ macro_rules! impl_dyn_target {
             __delegate!(fn base_ops(&mut self) -> ext::base::BaseOps<'_, Self::Arch, Self::Error>);
 
             __delegate!(fn guard_rail_implicit_sw_breakpoints(&self) -> bool);
+            __delegate!(fn guard_rail_single_step_gdb_behavior(&self) -> SingleStepGdbBehavior);
 
-            __delegate!(fn use_no_ack_mode(&self) -> bool);
             __delegate!(fn use_x_upcase_packet(&self) -> bool);
             __delegate!(fn use_resume_stub(&self) -> bool);
             __delegate!(fn use_rle(&self) -> bool);

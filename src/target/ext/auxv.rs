@@ -1,6 +1,5 @@
 //! Access the target’s auxiliary vector.
-use crate::target::Target;
-use crate::target::TargetResult;
+use crate::target::{Target, TargetResult};
 
 /// Target Extension - Access the target’s auxiliary vector.
 pub trait Auxv: Target {

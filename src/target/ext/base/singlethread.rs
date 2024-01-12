@@ -2,8 +2,7 @@
 
 use crate::arch::Arch;
 use crate::common::Signal;
-use crate::target::Target;
-use crate::target::TargetResult;
+use crate::target::{Target, TargetResult};
 
 /// Base required debugging operations for single threaded targets.
 pub trait SingleThreadBase: Target {
@@ -33,24 +32,16 @@ pub trait SingleThreadBase: Target {
         None
     }
 
-    /// Read bytes from the specified address range and return the number of
-    /// bytes that were read.
+    /// Read bytes from the specified address range.
     ///
-    /// Implementations may return a number `n` that is less than `data.len()`
-    /// to indicate that memory starting at `start_addr + n` cannot be
-    /// accessed.
-    ///
-    /// Implemenations may also return an appropriate non-fatal error if the
-    /// requested address range could not be accessed (e.g: due to MMU
-    /// protection, unhanded page fault, etc...).
-    ///
-    /// Implementations must guarantee that the returned number is less than or
-    /// equal `data.len()`.
+    /// If the requested address range could not be accessed (e.g: due to
+    /// MMU protection, unhanded page fault, etc...), an appropriate
+    /// non-fatal error should be returned.
     fn read_addrs(
         &mut self,
         start_addr: <Self::Arch as Arch>::Usize,
         data: &mut [u8],
-    ) -> TargetResult<usize, Self>;
+    ) -> TargetResult<(), Self>;
 
     /// Write bytes to the specified address range.
     ///
